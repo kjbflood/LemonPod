@@ -1,0 +1,15 @@
+{{- if has "pvc-pending" .Values.faults }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "lemonpod.fullname" . }}-pending
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "lemonpod.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: lemonpod-no-such-storage-class
+  resources:
+    requests:
+      storage: 1Gi
+{{- end }}

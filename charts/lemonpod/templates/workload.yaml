@@ -1,0 +1,59 @@
+{{- include "lemonpod.checkType" . -}}
+{{- $type := .Values.type -}}
+apiVersion: apps/v1
+kind: {{ $type }}
+metadata:
+  name: {{ include "lemonpod.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "lemonpod.labels" . | nindent 4 }}
+spec:
+  {{- if ne $type "DaemonSet" }}
+  replicas: {{ .Values.replicas | int }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "lemonpod.selectorLabels" . | nindent 6 }}
+  {{- if eq $type "Deployment" }}
+  progressDeadlineSeconds: {{ .Values.deployment.progressDeadlineSeconds | int }}
+  {{- with .Values.deployment.strategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- else if eq $type "DaemonSet" }}
+  {{- with .Values.daemonSet.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- else }}
+  serviceName: {{ include "lemonpod.fullname" . }}-headless
+  podManagementPolicy: {{ .Values.statefulSet.podManagementPolicy }}
+  {{- with .Values.statefulSet.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.statefulSet.persistence }}
+  {{- if .enabled }}
+  persistentVolumeClaimRetentionPolicy:
+    {{- toYaml .retentionPolicy | nindent 4 }}
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        labels:
+          {{- include "lemonpod.selectorLabels" $ | nindent 10 }}
+      spec:
+        accessModes:
+          {{- toYaml .accessModes | nindent 10 }}
+        {{- with .storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .size }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
+  template:
+    {{- include "lemonpod.podTemplate" . | nindent 4 }}
