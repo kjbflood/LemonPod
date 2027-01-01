@@ -22,6 +22,8 @@ kubectl run lemon --image=ghcr.io/kjbflood/lemonpod:latest --env=LEMONPOD_FAULTS
 
 Run it in a cluster you can afford to disturb. `cpu`, `oom` and `disk` use real resources, so set resource limits.
 
+To practise, try the [troubleshooting exercises](exercises), which give you a symptom to solve. The [Helm chart](charts/lemonpod) runs LemonPod as a Deployment, DaemonSet or StatefulSet.
+
 ## Faults
 
 Set `LEMONPOD_FAULTS` to a comma-separated list, or pass the names as container arguments, which replace the variable.
