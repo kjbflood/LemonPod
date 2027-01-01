@@ -1,0 +1,11 @@
+apiVersion: v2
+name: lemonpod
+description: Runs LemonPod, a pod that reproduces common Kubernetes failures, as a Deployment, DaemonSet or StatefulSet
+type: application
+version: 0.1.0
+# The default image tag. Change it to a version once the image has a release.
+appVersion: "latest"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/kjbflood/lemonpod
+sources:
+  - https://github.com/kjbflood/lemonpod

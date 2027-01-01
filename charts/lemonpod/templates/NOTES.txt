@@ -1,0 +1,10 @@
+{{ .Values.type }} {{ include "lemonpod.fullname" . }} is in namespace {{ .Release.Namespace }}.
+{{- if .Values.faults }}
+It simulates: {{ join ", " .Values.faults }}.
+{{- else }}
+It is healthy. Set "faults" to simulate a failure.
+{{- end }}
+
+See its pods and events:
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl describe pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}

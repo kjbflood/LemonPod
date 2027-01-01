@@ -1,0 +1,41 @@
+{{- if .Values.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "lemonpod.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "lemonpod.labels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "lemonpod.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port | int }}
+      targetPort: http
+{{- end }}
+{{- if eq .Values.type "StatefulSet" }}
+---
+# Gives each StatefulSet pod its own DNS name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "lemonpod.fullname" . }}-headless
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "lemonpod.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "lemonpod.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.containerPort | int }}
+      targetPort: http
+{{- end }}

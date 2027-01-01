@@ -1,0 +1,10 @@
+# One pod per node, control plane included, that goes in and out of readiness.
+type: DaemonSet
+faults: [readiness]
+timing:
+  delay: 5m
+  duration: 5m
+  repeat: true
+tolerations:
+  - operator: Exists
+    effect: NoSchedule

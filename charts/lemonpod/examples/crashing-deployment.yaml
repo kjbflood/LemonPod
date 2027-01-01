@@ -1,0 +1,6 @@
+# Healthy for 2 minutes after each start, then crashes: CrashLoopBackOff.
+type: Deployment
+replicas: 2
+faults: [crash]
+timing:
+  delay: 2m

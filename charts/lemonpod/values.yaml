@@ -1,0 +1,163 @@
+# The kind of workload to create: Deployment, DaemonSet or StatefulSet.
+# The install fails with a clear message if the cluster does not offer it.
+type: Deployment
+
+# Ignored for a DaemonSet, which runs one pod on each matching node.
+replicas: 1
+
+# The failures to simulate. An empty list gives a healthy pod.
+#
+# Caused by the container:
+#   crash, complete, oom, cpu, disk, liveness, readiness, startup, hang,
+#   http-error, http-latency, ignore-sigterm, log-spam, missing-config,
+#   dependency, permission, rbac
+#
+# Caused by the pod spec (these stop the container from starting, so the
+# container failures above have no effect alongside them):
+#   image-pull     ImagePullBackOff, from a tag that does not exist
+#   config-error   CreateContainerConfigError, from a missing ConfigMap
+#   bad-command    the container can't start, as its command does not exist
+#   init-crash     Init:CrashLoopBackOff, from a failing init container
+#   missing-volume stuck in ContainerCreating, as a ConfigMap volume is missing
+#   unschedulable  Pending, as no node matches the node selector
+#   too-big        Pending, as no node has enough CPU
+#   pvc-pending    Pending, as the volume's storage class does not exist
+faults: []
+
+# When the container failures happen. Values are Go durations, such as 30s or 5m.
+timing:
+  # How long the pod is healthy before the failure starts.
+  delay: ""
+  # How long the failure lasts. Empty or 0s means forever.
+  duration: ""
+  # Repeat the delay and duration in a cycle. Needs both to be set.
+  repeat: false
+
+# Fine tuning for the container failures. Leave a setting null to use the
+# image's default, shown in the comment.
+settings:
+  exitCode: null        # 1, for crash, missing-config and permission
+  memoryRateMB: null    # 20 per second, for oom
+  memoryMaxMB: null     # 1024, for oom. Keep it above resources.limits.memory. 0 is no cap
+  cpuWorkers: null      # 1, for cpu
+  diskPath: null        # /tmp/lemonpod, or /data/lemonpod with persistence
+  diskRateMB: null      # 20 per second, for disk
+  diskMaxMB: null       # 1024, for disk. 0 is no cap
+  httpStatus: null      # 500, for http-error
+  errorRate: null       # 100 percent of requests, for http-error
+  latency: null         # 5s, for http-latency
+  logRate: null         # 100 lines per second, for log-spam
+  requiredEnv: null     # DATABASE_URL, for missing-config (comma-separated)
+  requiredFiles: null   # none, for missing-config (comma-separated)
+  dependency: null      # lemonpod-missing-dependency:5432, for dependency
+  writePath: null       # /etc/lemonpod.lock, for permission
+
+image:
+  repository: ghcr.io/kjbflood/lemonpod
+  # Defaults to the chart's appVersion.
+  tag: ""
+  # Empty uses the Kubernetes default: Always for "latest", else IfNotPresent.
+  pullPolicy: ""
+imagePullSecrets: []
+
+# The names of all resources start with <release>-lemonpod. Override that here.
+nameOverride: ""
+fullnameOverride: ""
+
+deployment:
+  strategy: {}
+  # How long before a stuck rollout is reported as failed.
+  progressDeadlineSeconds: 600
+
+daemonSet:
+  updateStrategy: {}
+
+statefulSet:
+  updateStrategy: {}
+  # With OrderedReady, a pod that never becomes ready also blocks the upgrade
+  # that would fix it. Parallel avoids that.
+  podManagementPolicy: Parallel
+  # Gives each pod a volume at /data, which the disk failure then fills.
+  persistence:
+    enabled: false
+    size: 1Gi
+    # Empty uses the cluster's default storage class.
+    storageClassName: ""
+    accessModes: [ReadWriteOnce]
+    # Deletes the volumes with the StatefulSet (Kubernetes 1.27 or later).
+    # Set whenDeleted to Retain to keep them.
+    retentionPolicy:
+      whenDeleted: Delete
+      whenScaled: Retain
+
+# The port the container listens on.
+containerPort: 8080
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+serviceAccount:
+  # A separate account with no permissions, so the rbac failure is reliable.
+  create: true
+  name: ""
+  annotations: {}
+
+# The memory limit makes the oom failure end in OOMKilled, and the CPU limit
+# makes the cpu failure show up as throttling instead of using a whole core.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+# The pod is evicted when the disk failure writes more than this to /tmp.
+# Empty means no limit, so the failure can use the node's disk.
+tmpSizeLimit: 256Mi
+
+# Each probe accepts the usual Kubernetes timing fields.
+probes:
+  startup:
+    enabled: true
+    periodSeconds: 3
+    failureThreshold: 10
+  liveness:
+    enabled: true
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    enabled: true
+    periodSeconds: 5
+    failureThreshold: 2
+
+terminationGracePeriodSeconds: 30
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+priorityClassName: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+extraEnv: []
+extraEnvFrom: []
+extraVolumes: []
+extraVolumeMounts: []

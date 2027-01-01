@@ -1,0 +1,10 @@
+# Each pod slowly fills its own 1 GiB volume.
+type: StatefulSet
+replicas: 2
+faults: [disk]
+settings:
+  diskRateMB: 5
+  diskMaxMB: 2048
+statefulSet:
+  persistence:
+    enabled: true
